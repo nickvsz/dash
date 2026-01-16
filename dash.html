@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            /* Catppuccin Macchiato Colors */
+            --rosewater: #f4dbd6;
+            --flamingo: #f0c6c6;
+            --pink: #f5bde6;
+            --mauve: #c6a0f6;
+            --red: #ed8796;
+            --maroon: #ee99a0;
+            --peach: #f5a97f;
+            --yellow: #eed49f;
+            --green: #a6da95;
+            --teal: #8bd5ca;
+            --sky: #91d7e3;
+            --sapphire: #7dc4e4;
+            --blue: #8aadf4;
+            --lavender: #b7bdf8;
+            --text: #cad3f5;
+            --subtext1: #b8c0e0;
+            --subtext0: #a5adcb;
+            --overlay2: #939ab7;
+            --overlay1: #8087a2;
+            --overlay0: #6e738d;
+            --surface2: #5b6078;
+            --surface1: #494d64;
+            --surface0: #363a4f;
+            --base: #24273a;
+            --mantle: #1e2030;
+            --crust: #181926;
+        }
+
+        body {
+            background-color: var(--base);
+            color: var(--text);
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            min-height: 100vh;
+        }
+
+        .card {
+            background-color: var(--surface0);
+            border: 1px solid var(--surface1);
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .card:hover {
+            border-color: var(--lavender);
+            transform: translateY(-2px);
+            background-color: var(--surface1);
+            box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+        }
+
+        .input-field {
+            background-color: var(--surface0);
+            border: 1px solid var(--surface1);
+            color: var(--text);
+        }
+
+        .input-field:focus {
+            border-color: var(--lavender);
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(183, 189, 248, 0.2);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--mantle);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--surface2);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--overlay0);
+        }
+
+        .section-divider {
+            height: 1px;
+            background: linear-gradient(to right, var(--surface1), transparent);
+            margin-top: 1rem;
+            margin-bottom: 2.5rem;
+        }
+
+        .group-header {
+            cursor: pointer;
+            user-select: none;
+            transition: color 0.2s;
+        }
+
+        .group-header:hover {
+            color: var(--lavender);
+        }
+
+        .chevron {
+            transition: transform 0.3s ease;
+        }
+
+        .collapsed .chevron {
+            transform: rotate(-90deg);
+        }
+
+        .collapsed .group-content {
+            display: none;
+        }
+    </style>
+</head>
+<body class="p-6 md:p-12">
+
+    <!-- Header Section -->
+    <header class="max-w-6xl mx-auto mb-16 flex flex-col md:flex-row md:items-end justify-between gap-8">
+        <div>
+            <h1 class="text-5xl font-extrabold text-[var(--lavender)] mb-3 tracking-tight">Links</h1>
+        </div>
+
+        <div class="relative w-full md:w-80">
+            <input type="text" id="searchInput" placeholder="Search links..." 
+                   class="input-field w-full px-5 py-3 rounded-xl pl-12 transition-all">
+            <svg class="w-5 h-5 absolute left-4 top-3.5 text-[var(--overlay1)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+        </div>
+    </header>
+
+    <!-- Dashboard Content -->
+    <main id="dashboard" class="max-w-6xl mx-auto space-y-12">
+        <!-- Sections will be injected here -->
+    </main>
+
+    <!-- Empty State -->
+    <div id="emptyState" class="hidden text-center py-32">
+        <svg class="w-16 h-16 mx-auto text-[var(--surface2)] mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+        </svg>
+        <p class="text-[var(--subtext1)] text-xl font-medium">No matches found for your search.</p>
+    </div>
+
+    <script>
+        /**
+         * --- CONFIGURE GROUPS HERE ---
+         * key: corresponds to the 'group' id in LINKS_DATA
+         * title: (optional) text heading for the group
+         * collapsible: (optional) boolean to enable toggle
+         * defaultClosed: (optional) boolean to start closed
+         */
+        const GROUP_CONFIG = {
+            "1": { 
+                title: "Development", 
+                collapsible: true, 
+                defaultClosed: false 
+            },
+            "2": { 
+                title: "Social Media", 
+                collapsible: true, 
+                defaultClosed: true 
+            },
+            "3": { 
+                title: "Extra", 
+                collapsible: false, 
+                defaultClosed: false 
+            }
+        };
+
+        /**
+         * --- MANAGE YOUR LINKS HERE ---
+         * 'hideUrl': (optional) set to true to hide the URL string below the title
+         */
+        const LINKS_DATA = [
+            { title: "GitHub", url: "https://github.com", group: "1", icon: "https://github.githubassets.com/favicons/favicon.svg" },
+            { title: "StackOverflow", url: "https://stackoverflow.com", group: "1", icon: "https://cdn.sstatic.net/Sites/stackoverflow/Img/apple-touch-icon.png", hideUrl: true },
+            { title: "Tailwind CSS", url: "https://tailwindcss.com", group: "1" },
+            
+            { title: "Reddit", url: "https://reddit.com", group: "2", icon: "https://www.redditstatic.com/desktop2x/img/favicon/apple-touch-icon.png" },
+            { title: "Twitter", url: "https://twitter.com", group: "2", hideUrl: true },
+            
+            { title: "ChatGPT", url: "https://chat.openai.com", group: "3" },
+        ];
+
+        // Track collapse state
+        const collapseState = {};
+
+        // Initialize state from config
+        Object.keys(GROUP_CONFIG).forEach(id => {
+            collapseState[id] = GROUP_CONFIG[id].defaultClosed || false;
+        });
+
+        const dashboard = document.getElementById('dashboard');
+        const emptyState = document.getElementById('emptyState');
+        const searchInput = document.getElementById('searchInput');
+
+        function toggleGroup(id) {
+            if (!GROUP_CONFIG[id]?.collapsible) return;
+            collapseState[id] = !collapseState[id];
+            render(searchInput.value);
+        }
+
+        function render(searchTerm = '') {
+            dashboard.innerHTML = '';
+            
+            const filteredLinks = LINKS_DATA.filter(l => 
+                l.title.toLowerCase().includes(searchTerm.toLowerCase())
+            );
+
+            if (filteredLinks.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            } else {
+                emptyState.classList.add('hidden');
+            }
+
+            const groupIds = [...new Set(filteredLinks.map(l => l.group))].sort((a, b) => a - b);
+
+            groupIds.forEach((gid, index) => {
+                const config = GROUP_CONFIG[gid] || {};
+                const isCollapsed = collapseState[gid] && searchTerm === ''; 
+                
+                const groupSection = document.createElement('section');
+                groupSection.className = `animate-in fade-in slide-in-from-bottom-2 duration-300 ${isCollapsed ? 'collapsed' : ''}`;
+                
+                let headerHtml = '';
+                if (config.title) {
+                    headerHtml = `
+                        <div class="group-header flex items-center justify-between mb-4 px-1" onclick="toggleGroup('${gid}')">
+                            <h2 class="text-xl font-bold tracking-wide">${config.title}</h2>
+                            ${config.collapsible ? `
+                                <svg class="chevron w-5 h-5 text-[var(--overlay1)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                                </svg>
+                            ` : ''}
+                        </div>
+                    `;
+                }
+
+                const divider = (index > 0 && !config.title) ? `<div class="section-divider"></div>` : '';
+
+                groupSection.innerHTML = `
+                    ${divider}
+                    ${headerHtml}
+                    <div class="group-content grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 pb-8">
+                        ${filteredLinks.filter(l => l.group === gid).map(link => {
+                            const iconHtml = link.icon 
+                                ? `<div class="flex-shrink-0 w-12 h-12 relative">
+                                     <img src="${link.icon}" 
+                                          class="w-12 h-12 rounded-xl object-cover shadow-sm" 
+                                          alt=""
+                                          onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'">
+                                     <div class="hidden w-12 h-12 rounded-xl bg-[var(--surface1)] items-center justify-center text-[var(--lavender)] font-bold text-xl">
+                                        ${link.title.charAt(0).toUpperCase()}
+                                     </div>
+                                   </div>`
+                                : `<div class="flex-shrink-0 w-12 h-12 rounded-xl bg-[var(--surface1)] flex items-center justify-center text-[var(--lavender)] font-bold text-xl transition-all duration-300">
+                                     ${link.title.charAt(0).toUpperCase()}
+                                   </div>`;
+
+                            const urlSubtext = link.hideUrl 
+                                ? '' 
+                                : `<p class="text-sm text-[var(--subtext0)] truncate font-medium">
+                                       ${link.url.replace(/^https?:\/\/(www\.)?/, '').split('/')[0]}
+                                   </p>`;
+
+                            return `
+                                <a href="${link.url}" target="_blank" class="card p-5 rounded-2xl block group">
+                                    <div class="flex items-center gap-4">
+                                        ${iconHtml}
+                                        <div class="overflow-hidden">
+                                            <h3 class="font-bold text-lg truncate text-[var(--text)] ${link.hideUrl ? '' : 'mb-0.5'}">${link.title}</h3>
+                                            ${urlSubtext}
+                                        </div>
+                                    </div>
+                                </a>
+                            `;
+                        }).join('')}
+                    </div>
+                `;
+                dashboard.appendChild(groupSection);
+            });
+        }
+
+        searchInput.oninput = (e) => render(e.target.value);
+        render();
+    </script>
+</body>
+</html>
